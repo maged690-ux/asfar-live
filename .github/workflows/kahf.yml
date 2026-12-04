@@ -1,0 +1,29 @@
+name: Live Surah Al-Kahf
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+
+    steps:
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Download Video and Audio
+        run: |
+          curl -fL -o kahf_bg.mp4 "https://github.com/maged690-ux/asfar-live/releases/download/v2/kahf_bg.mp4"
+          curl -fL -o kahf_audio.mp3 "https://github.com/maged690-ux/asfar-live/releases/download/v2/kahf_audio.mp3"
+
+      - name: Start YouTube Live Stream
+        run: |
+          ffmpeg -re -stream_loop -1 -i kahf_bg.mp4 \
+          -re -stream_loop -1 -i kahf_audio.mp3 \
+          -map 0:v:0 -map 1:a:0 \
+          -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2" \
+          -r 24 -c:v libx264 -preset veryfast \
+          -b:v 2000k -maxrate 2200k -bufsize 4000k -pix_fmt yuv420p -g 48 \
+          -c:a aac -b:a 128k -ar 44100 -t 21000 \
+          -f flv "rtmp://a.rtmp.youtube.com/live2/${{ secrets.STREAM_KEY }}"
